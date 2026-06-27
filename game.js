@@ -29,6 +29,21 @@ const photos = {
       [85, 74],
     ],
   },
+  third: {
+    name: "Desenho 3",
+    src: "imagem 3 colorida.png",
+    width: 1448,
+    height: 1086,
+    maxWidth: 1040,
+    stars: [
+      [17, 20],
+      [39, 25],
+      [68, 19],
+      [25, 62],
+      [57, 58],
+      [83, 72],
+    ],
+  },
 };
 
 const cols = 5;
@@ -39,6 +54,7 @@ const screens = {
   start: document.querySelector('[data-screen="start"]'),
   game: document.querySelector('[data-screen="game"]'),
   win: document.querySelector('[data-screen="win"]'),
+  reveal: document.querySelector('[data-screen="reveal"]'),
 };
 
 const puzzleBoard = document.querySelector("[data-puzzle-board]");
@@ -47,6 +63,8 @@ const phaseLabel = document.querySelector("[data-phase-label]");
 const score = document.querySelector("[data-score]");
 const winTitle = document.querySelector("[data-win-title]");
 const winCopy = document.querySelector("[data-win-copy]");
+const revealImage = document.querySelector("[data-reveal-image]");
+const revealTitle = document.querySelector("[data-reveal-title]");
 const topbar = document.querySelector(".topbar");
 
 let currentPhotoKey = "portrait";
@@ -99,7 +117,7 @@ function showScreen(screenName) {
 function startGame(photoKey) {
   currentPhotoKey = photoKey;
   const photo = photos[photoKey];
-  const photoUrl = `url("${photo.src}")`;
+  const photoUrl = `url("${encodeURI(photo.src)}")`;
 
   puzzleBoard.style.setProperty("--photo", photoUrl);
   huntBoard.style.setProperty("--photo", photoUrl);
@@ -436,8 +454,16 @@ function showWin() {
   const photo = photos[currentPhotoKey];
 
   winTitle.textContent = "Voce conseguiu!";
-  winCopy.textContent = `A ${photo.name} foi montada e todas as estrelinhas foram encontradas.`;
-  showScreen("win");
+  winCopy.textContent = `O ${photo.name} foi montado e todas as estrelinhas foram encontradas.`;
+  showReveal();
+}
+
+function showReveal() {
+  const photo = photos[currentPhotoKey];
+
+  revealImage.src = photo.src;
+  revealTitle.textContent = photo.name;
+  showScreen("reveal");
 }
 
 function prepareAudio() {

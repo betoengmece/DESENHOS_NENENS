@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Quebra-cabeca da Catarina</title>
+    <title>Desenhos da Yasmin</title>
     <link rel="stylesheet" href="styles.css">
   </head>
   <body>
@@ -19,13 +19,14 @@
         <div class="hero-panel">
           <div class="title-block">
             <p class="eyebrow">Aventura colorida</p>
-            <h1>Quebra-cabeca da Catarina</h1>
+            <h1>Desenhos da Yasmin</h1>
             <p class="subtitle">Monte o desenho com 20 pecas e depois encontre todas as estrelinhas brilhantes.</p>
           </div>
 
           <div class="hero-art" aria-hidden="true">
             <span class="hero-photo portrait-thumb"></span>
             <span class="hero-photo landscape-thumb"></span>
+            <span class="hero-photo third-thumb"></span>
           </div>
         </div>
 
@@ -41,6 +42,13 @@
             <span class="thumb landscape-thumb" aria-hidden="true"></span>
             <span class="photo-copy">
               <strong>Desenho 2</strong>
+              <small>20 pecas + estrelinhas</small>
+            </span>
+          </button>
+          <button class="photo-card" type="button" data-photo="third">
+            <span class="thumb third-thumb" aria-hidden="true"></span>
+            <span class="photo-copy">
+              <strong>Desenho 3</strong>
               <small>20 pecas + estrelinhas</small>
             </span>
           </button>
@@ -86,6 +94,20 @@
           <div class="actions">
             <button class="primary-button" type="button" data-action="replay">Jogar de novo</button>
             <button class="secondary-button" type="button" data-action="choose">Escolher outra foto</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="reveal-screen hidden" data-screen="reveal">
+        <img class="reveal-image" data-reveal-image alt="Desenho colorido completo">
+        <div class="reveal-toolbar">
+          <p>
+            <span class="eyebrow">Olha como ficou!</span>
+            <strong data-reveal-title>Desenho colorido</strong>
+          </p>
+          <div class="actions">
+            <button class="primary-button" type="button" data-action="replay">Jogar de novo</button>
+            <button class="secondary-button" type="button" data-action="choose">Escolher outro desenho</button>
           </div>
         </div>
       </section>

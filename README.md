@@ -1,6 +1,6 @@
-# Desenhos Nenens
+# Desenhos da Yasmin
 
-Joguinho web simples para crianca: primeiro monta um quebra-cabeca com 20 pecas e depois encontra estrelinhas brilhantes no desenho.
+Joguinho web simples para crianca: primeiro monta um quebra-cabeca com 20 pecas, depois encontra estrelinhas brilhantes e no final ve o desenho colorido em tela cheia.
 
 ## Como jogar
 
