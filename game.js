@@ -47,6 +47,7 @@ const phaseLabel = document.querySelector("[data-phase-label]");
 const score = document.querySelector("[data-score]");
 const winTitle = document.querySelector("[data-win-title]");
 const winCopy = document.querySelector("[data-win-copy]");
+const topbar = document.querySelector(".topbar");
 
 let currentPhotoKey = "portrait";
 let currentOrder = [];
@@ -54,12 +55,15 @@ let selectedIndex = null;
 let draggedIndex = null;
 let foundStars = 0;
 let suppressNextClick = false;
+let audioContext = null;
 
 window.addEventListener("resize", () => {
   if (!screens.game.classList.contains("hidden")) {
     applyBoardSize();
   }
 });
+
+document.addEventListener("pointerdown", prepareAudio, { once: true });
 
 document.querySelectorAll("[data-photo]").forEach((button) => {
   button.addEventListener("click", () => startGame(button.dataset.photo));
@@ -88,13 +92,13 @@ function startGame(photoKey) {
 
   puzzleBoard.style.setProperty("--photo", photoUrl);
   huntBoard.style.setProperty("--photo", photoUrl);
-  applyBoardSize();
 
   huntBoard.classList.add("hidden");
   puzzleBoard.classList.remove("hidden");
   phaseLabel.textContent = "Quebra-cabeca";
   score.textContent = "20 pecas";
   showScreen("game");
+  requestAnimationFrame(applyBoardSize);
   buildPuzzle();
 }
 
@@ -103,6 +107,7 @@ function buildPuzzle() {
   draggedIndex = null;
   currentOrder = shuffledOrder();
   renderPuzzle();
+  applyBoardSize();
   phaseLabel.textContent = "Quebra-cabeca";
   score.textContent = "20 pecas";
   huntBoard.classList.add("hidden");
@@ -112,9 +117,17 @@ function buildPuzzle() {
 function applyBoardSize() {
   const photo = photos[currentPhotoKey];
   const ratio = `${photo.width} / ${photo.height}`;
-  const availableWidth = Math.max(280, window.innerWidth - 28);
-  const topbarAllowance = window.innerWidth <= 720 ? 218 : 168;
-  const availableHeight = Math.max(300, window.innerHeight - topbarAllowance);
+  const isShortLandscape = window.innerWidth > window.innerHeight && window.innerHeight <= 560;
+  const safePadding = window.innerWidth <= 720 ? 20 : 36;
+  const frameChrome = window.innerWidth <= 720 ? 24 : 40;
+  const topbarHeight = topbar ? topbar.getBoundingClientRect().height : 76;
+  const sideBarWidth = isShortLandscape && topbar ? topbar.getBoundingClientRect().width : 0;
+  const verticalChrome = window.innerWidth > window.innerHeight ? 40 : 54;
+  const availableWidth = Math.max(260, window.innerWidth - safePadding - frameChrome - sideBarWidth);
+  const availableHeight = Math.max(
+    230,
+    window.innerHeight - (isShortLandscape ? 18 : topbarHeight + verticalChrome) - frameChrome,
+  );
   const maxByHeight = availableHeight * (photo.width / photo.height);
   const targetWidth = Math.floor(Math.min(availableWidth, maxByHeight, photo.maxWidth));
 
@@ -209,12 +222,14 @@ function selectOrSwap(index) {
   if (selectedIndex === null) {
     selectedIndex = index;
     updateSelectedPiece();
+    playSound("select");
     return;
   }
 
   if (selectedIndex === index) {
     selectedIndex = null;
     updateSelectedPiece();
+    playSound("select");
     return;
   }
 
@@ -229,7 +244,9 @@ function swapPieces(firstIndex, secondIndex) {
 
   selectedIndex = null;
   renderPuzzle();
+  playSound("swap");
   if (isSolved()) {
+    playSound("complete");
     setTimeout(startHunt, 420);
   }
 }
@@ -272,9 +289,11 @@ function collectStar(star) {
   createSparkleBurst(star);
   star.classList.add("found");
   foundStars += 1;
+  playSound("star");
   updateHuntScore();
 
   if (foundStars === photos[currentPhotoKey].stars.length) {
+    playSound("win");
     setTimeout(showWin, 520);
   }
 }
@@ -311,4 +330,47 @@ function showWin() {
   winTitle.textContent = "Voce conseguiu!";
   winCopy.textContent = `A ${photo.name} foi montada e todas as estrelinhas foram encontradas.`;
   showScreen("win");
+}
+
+function prepareAudio() {
+  if (!audioContext) {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) return;
+    audioContext = new AudioContext();
+  }
+
+  if (audioContext.state === "suspended") {
+    audioContext.resume();
+  }
+}
+
+function playSound(type) {
+  prepareAudio();
+  if (!audioContext) return;
+
+  const patterns = {
+    select: [520],
+    swap: [420, 620],
+    star: [740, 980, 1240],
+    complete: [523, 659, 784],
+    win: [659, 784, 988, 1319],
+  };
+  const notes = patterns[type] || patterns.select;
+
+  notes.forEach((frequency, index) => {
+    const start = audioContext.currentTime + index * 0.075;
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+
+    oscillator.type = type === "star" || type === "win" ? "triangle" : "sine";
+    oscillator.frequency.setValueAtTime(frequency, start);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(type === "win" ? 0.12 : 0.08, start + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.18);
+
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+    oscillator.start(start);
+    oscillator.stop(start + 0.2);
+  });
 }

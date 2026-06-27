@@ -260,6 +260,8 @@ h2 {
   display: grid;
   grid-template-rows: auto 1fr;
   gap: 16px;
+  width: 100%;
+  max-width: none;
 }
 
 .topbar {
@@ -330,6 +332,7 @@ h2 {
   display: grid;
   place-items: center;
   min-height: 0;
+  width: 100%;
 }
 
 .stage-frame {
@@ -616,6 +619,71 @@ h2 {
   .primary-button,
   .secondary-button {
     width: 100%;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .game-screen {
+    grid-template-columns: minmax(132px, 18vw) minmax(0, 1fr);
+    grid-template-rows: 1fr;
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .topbar {
+    align-self: stretch;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr auto;
+    gap: 8px;
+    padding: 8px;
+    border-width: 3px;
+    border-radius: 18px;
+  }
+
+  .icon-button,
+  .text-button,
+  .primary-button,
+  .secondary-button {
+    min-height: 38px;
+    border-radius: 14px;
+    box-shadow: 0 5px 0 rgba(50, 36, 81, 0.18);
+  }
+
+  .icon-button {
+    width: 38px;
+    font-size: 1.2rem;
+  }
+
+  .text-button {
+    grid-column: auto;
+    width: 100%;
+    padding: 0 10px;
+  }
+
+  .phase-label {
+    font-size: 0.78rem;
+  }
+
+  .status strong {
+    font-size: 0.98rem;
+  }
+
+  .stage-frame {
+    width: min(100%, calc(var(--board-width) + 22px));
+    padding: 6px;
+    border-width: 4px;
+    border-radius: 20px;
+  }
+
+  .puzzle-board,
+  .hunt-board {
+    border-width: 2px;
+    border-radius: 12px;
+  }
+
+  .star {
+    width: clamp(42px, 8vh, 56px);
+    height: clamp(42px, 8vh, 56px);
   }
 }
 
