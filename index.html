@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Quebra-cabeca da Catarina</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <main class="app">
+      <section class="screen start-screen" data-screen="start">
+        <div class="floating-shapes" aria-hidden="true">
+          <span></span>
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
+
+        <div class="hero-panel">
+          <div class="title-block">
+            <p class="eyebrow">Aventura colorida</p>
+            <h1>Quebra-cabeca da Catarina</h1>
+            <p class="subtitle">Monte o desenho com 20 pecas e depois encontre todas as estrelinhas brilhantes.</p>
+          </div>
+
+          <div class="hero-art" aria-hidden="true">
+            <span class="hero-photo portrait-thumb"></span>
+            <span class="hero-photo landscape-thumb"></span>
+          </div>
+        </div>
+
+        <div class="photo-picker" aria-label="Escolha uma foto">
+          <button class="photo-card" type="button" data-photo="portrait">
+            <span class="thumb portrait-thumb" aria-hidden="true"></span>
+            <span class="photo-copy">
+              <strong>Desenho 1</strong>
+              <small>20 pecas + estrelinhas</small>
+            </span>
+          </button>
+          <button class="photo-card" type="button" data-photo="landscape">
+            <span class="thumb landscape-thumb" aria-hidden="true"></span>
+            <span class="photo-copy">
+              <strong>Desenho 2</strong>
+              <small>20 pecas + estrelinhas</small>
+            </span>
+          </button>
+        </div>
+      </section>
+
+      <section class="screen game-screen hidden" data-screen="game">
+        <header class="topbar">
+          <button class="icon-button" type="button" data-action="home" aria-label="Voltar ao inicio" title="Voltar ao inicio">
+            <span aria-hidden="true">⌂</span>
+          </button>
+          <div class="status">
+            <span class="phase-label" data-phase-label>Quebra-cabeca</span>
+            <strong data-score>20 pecas</strong>
+          </div>
+          <button class="text-button" type="button" data-action="shuffle">Misturar</button>
+        </header>
+
+        <div class="stage-shell">
+          <div class="stage-frame">
+            <div class="puzzle-board" data-puzzle-board aria-label="Quebra-cabeca com 20 pecas"></div>
+            <div class="hunt-board hidden" data-hunt-board aria-label="Caca as estrelas"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen win-screen hidden" data-screen="win">
+        <div class="floating-shapes win-shapes" aria-hidden="true">
+          <span></span>
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
+        <div class="win-card">
+          <p class="eyebrow">Parabens!</p>
+          <h2 data-win-title>Voce conseguiu!</h2>
+          <p data-win-copy>Montou a foto e encontrou todas as estrelas.</p>
+          <div class="trophy-art" aria-hidden="true">
+            <span>★</span>
+            <span>★</span>
+            <span>★</span>
+          </div>
+          <div class="actions">
+            <button class="primary-button" type="button" data-action="replay">Jogar de novo</button>
+            <button class="secondary-button" type="button" data-action="choose">Escolher outra foto</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script src="game.js"></script>
+  </body>
+</html>
