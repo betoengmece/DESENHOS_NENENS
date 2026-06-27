@@ -44,6 +44,21 @@ const photos = {
       [83, 72],
     ],
   },
+  fourth: {
+    name: "Desenho 4",
+    src: "yasmin 2 colorido.png",
+    width: 1448,
+    height: 1086,
+    maxWidth: 1040,
+    stars: [
+      [14, 24],
+      [35, 18],
+      [62, 24],
+      [82, 34],
+      [27, 68],
+      [72, 72],
+    ],
+  },
 };
 
 const cols = 5;

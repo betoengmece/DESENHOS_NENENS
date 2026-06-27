@@ -194,6 +194,14 @@ h2 {
   transform: rotate(-2deg);
 }
 
+.hero-photo:nth-child(4) {
+  right: 14%;
+  top: 22px;
+  width: 43%;
+  aspect-ratio: 1448 / 1086;
+  transform: rotate(9deg);
+}
+
 .photo-picker {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -230,6 +238,10 @@ h2 {
 
 .photo-card:nth-child(3) {
   background: linear-gradient(135deg, #ffffff 0%, #ffe0ef 100%);
+}
+
+.photo-card:nth-child(4) {
+  background: linear-gradient(135deg, #ffffff 0%, #e8ffd8 100%);
 }
 
 .photo-copy {
@@ -269,6 +281,10 @@ h2 {
 
 .third-thumb {
   background-image: url("imagem%203%20colorida.png");
+}
+
+.fourth-thumb {
+  background-image: url("yasmin%202%20colorido.png");
 }
 
 .game-screen {
@@ -657,6 +673,11 @@ h2 {
   .hero-photo:nth-child(3) {
     left: 24%;
     width: 46%;
+  }
+
+  .hero-photo:nth-child(4) {
+    right: 9%;
+    width: 42%;
   }
 }
 
