@@ -386,9 +386,30 @@ h2 {
   filter: saturate(1.2) brightness(1.05);
 }
 
-.puzzle-piece.dragging {
-  opacity: 0.55;
+.puzzle-piece.pressed {
+  filter: saturate(1.16) brightness(1.04);
+}
+
+.puzzle-piece.drag-source {
+  opacity: 0.38;
   cursor: grabbing;
+}
+
+.puzzle-piece.drop-target {
+  z-index: 3;
+  outline: 5px solid #20a9a1;
+  outline-offset: -5px;
+  filter: brightness(1.15) saturate(1.22);
+}
+
+.drag-ghost {
+  position: fixed;
+  z-index: 1000;
+  border-radius: 12px;
+  box-shadow: 0 20px 42px rgba(50, 36, 81, 0.32);
+  cursor: grabbing;
+  pointer-events: none;
+  transform: scale(1.04);
 }
 
 .hunt-board {
@@ -622,12 +643,12 @@ h2 {
   }
 }
 
-@media (orientation: landscape) and (max-height: 560px) {
+@media (orientation: landscape) {
   .game-screen {
-    grid-template-columns: minmax(132px, 18vw) minmax(0, 1fr);
+    grid-template-columns: minmax(132px, 15vw) minmax(0, 1fr);
     grid-template-rows: 1fr;
-    gap: 8px;
-    padding: 8px;
+    gap: clamp(8px, 1vw, 14px);
+    padding: clamp(8px, 1.2vw, 16px);
   }
 
   .topbar {

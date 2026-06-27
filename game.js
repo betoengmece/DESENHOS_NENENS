@@ -52,10 +52,9 @@ const topbar = document.querySelector(".topbar");
 let currentPhotoKey = "portrait";
 let currentOrder = [];
 let selectedIndex = null;
-let draggedIndex = null;
 let foundStars = 0;
-let suppressNextClick = false;
 let audioContext = null;
+let activeDrag = null;
 
 window.addEventListener("resize", () => {
   if (!screens.game.classList.contains("hidden")) {
@@ -66,16 +65,28 @@ window.addEventListener("resize", () => {
 document.addEventListener("pointerdown", prepareAudio, { once: true });
 
 document.querySelectorAll("[data-photo]").forEach((button) => {
-  button.addEventListener("click", () => startGame(button.dataset.photo));
+  button.addEventListener("click", () => {
+    playSound("start");
+    startGame(button.dataset.photo);
+  });
 });
 
 document.querySelectorAll("[data-action]").forEach((button) => {
   button.addEventListener("click", () => {
     const action = button.dataset.action;
 
-    if (action === "home" || action === "choose") showScreen("start");
-    if (action === "shuffle") buildPuzzle();
-    if (action === "replay") startGame(currentPhotoKey);
+    if (action === "home" || action === "choose") {
+      playSound("select");
+      showScreen("start");
+    }
+    if (action === "shuffle") {
+      playSound("start");
+      buildPuzzle();
+    }
+    if (action === "replay") {
+      playSound("start");
+      startGame(currentPhotoKey);
+    }
   });
 });
 
@@ -104,7 +115,7 @@ function startGame(photoKey) {
 
 function buildPuzzle() {
   selectedIndex = null;
-  draggedIndex = null;
+  activeDrag = null;
   currentOrder = shuffledOrder();
   renderPuzzle();
   applyBoardSize();
@@ -117,16 +128,16 @@ function buildPuzzle() {
 function applyBoardSize() {
   const photo = photos[currentPhotoKey];
   const ratio = `${photo.width} / ${photo.height}`;
-  const isShortLandscape = window.innerWidth > window.innerHeight && window.innerHeight <= 560;
+  const isLandscape = window.innerWidth > window.innerHeight;
   const safePadding = window.innerWidth <= 720 ? 20 : 36;
   const frameChrome = window.innerWidth <= 720 ? 24 : 40;
   const topbarHeight = topbar ? topbar.getBoundingClientRect().height : 76;
-  const sideBarWidth = isShortLandscape && topbar ? topbar.getBoundingClientRect().width : 0;
-  const verticalChrome = window.innerWidth > window.innerHeight ? 40 : 54;
+  const sideBarWidth = isLandscape && topbar ? topbar.getBoundingClientRect().width : 0;
+  const verticalChrome = isLandscape ? 18 : 54;
   const availableWidth = Math.max(260, window.innerWidth - safePadding - frameChrome - sideBarWidth);
   const availableHeight = Math.max(
     230,
-    window.innerHeight - (isShortLandscape ? 18 : topbarHeight + verticalChrome) - frameChrome,
+    window.innerHeight - (isLandscape ? verticalChrome : topbarHeight + verticalChrome) - frameChrome,
   );
   const maxByHeight = availableHeight * (photo.width / photo.height);
   const targetWidth = Math.floor(Math.min(availableWidth, maxByHeight, photo.maxWidth));
@@ -157,7 +168,7 @@ function renderPuzzle() {
     const piece = document.createElement("button");
     piece.className = "puzzle-piece";
     piece.type = "button";
-    piece.draggable = true;
+    piece.draggable = false;
     piece.dataset.index = String(boardIndex);
     piece.dataset.piece = String(pieceNumber);
     piece.setAttribute("aria-label", `Peca ${boardIndex + 1}`);
@@ -177,45 +188,112 @@ function setPieceBackground(piece, pieceNumber) {
 }
 
 function bindPieceEvents(piece) {
-  piece.addEventListener("click", () => {
-    if (suppressNextClick) {
-      suppressNextClick = false;
-      return;
-    }
-
-    selectOrSwap(Number(piece.dataset.index));
-  });
-
-  piece.addEventListener("pointerup", (event) => {
-    if (event.pointerType === "touch" || event.pointerType === "pen") {
-      event.preventDefault();
-      suppressNextClick = true;
-      selectOrSwap(Number(piece.dataset.index));
-    }
-  });
-
-  piece.addEventListener("dragstart", (event) => {
-    draggedIndex = Number(piece.dataset.index);
-    piece.classList.add("dragging");
-    event.dataTransfer.effectAllowed = "move";
-  });
-
-  piece.addEventListener("dragend", () => {
-    piece.classList.remove("dragging");
-    draggedIndex = null;
-  });
-
-  piece.addEventListener("dragover", (event) => {
+  piece.addEventListener("pointerdown", (event) => {
     event.preventDefault();
+    startPieceDrag(event, piece);
   });
+}
 
-  piece.addEventListener("drop", (event) => {
-    event.preventDefault();
-    const targetIndex = Number(piece.dataset.index);
-    if (draggedIndex !== null && draggedIndex !== targetIndex) {
-      swapPieces(draggedIndex, targetIndex);
-    }
+function startPieceDrag(event, piece) {
+  const index = Number(piece.dataset.index);
+  const rect = piece.getBoundingClientRect();
+
+  activeDrag = {
+    index,
+    piece,
+    pointerId: event.pointerId,
+    startX: event.clientX,
+    startY: event.clientY,
+    offsetX: event.clientX - rect.left,
+    offsetY: event.clientY - rect.top,
+    moved: false,
+    ghost: null,
+  };
+
+  piece.setPointerCapture(event.pointerId);
+  piece.classList.add("pressed");
+  piece.addEventListener("pointermove", movePieceDrag);
+  piece.addEventListener("pointerup", finishPieceDrag);
+  piece.addEventListener("pointercancel", cancelPieceDrag);
+}
+
+function movePieceDrag(event) {
+  if (!activeDrag || event.pointerId !== activeDrag.pointerId) return;
+
+  const deltaX = event.clientX - activeDrag.startX;
+  const deltaY = event.clientY - activeDrag.startY;
+
+  if (!activeDrag.moved && Math.hypot(deltaX, deltaY) < 8) return;
+
+  if (!activeDrag.ghost) {
+    activeDrag.moved = true;
+    activeDrag.ghost = activeDrag.piece.cloneNode(true);
+    activeDrag.ghost.className = "puzzle-piece drag-ghost";
+    activeDrag.ghost.style.width = `${activeDrag.piece.offsetWidth}px`;
+    activeDrag.ghost.style.height = `${activeDrag.piece.offsetHeight}px`;
+    activeDrag.ghost.style.backgroundPosition = activeDrag.piece.style.backgroundPosition;
+    document.body.appendChild(activeDrag.ghost);
+    activeDrag.piece.classList.add("drag-source");
+    playSound("lift");
+  }
+
+  activeDrag.ghost.style.left = `${event.clientX - activeDrag.offsetX}px`;
+  activeDrag.ghost.style.top = `${event.clientY - activeDrag.offsetY}px`;
+  updateDropTarget(event.clientX, event.clientY);
+}
+
+function finishPieceDrag(event) {
+  if (!activeDrag || event.pointerId !== activeDrag.pointerId) return;
+
+  const drag = activeDrag;
+  const targetPiece = getPieceAtPoint(event.clientX, event.clientY);
+  const targetIndex = targetPiece ? Number(targetPiece.dataset.index) : null;
+
+  cleanupDrag();
+
+  if (drag.moved && targetIndex !== null && targetIndex !== drag.index) {
+    swapPieces(drag.index, targetIndex);
+    return;
+  }
+
+  selectOrSwap(drag.index);
+}
+
+function cancelPieceDrag() {
+  cleanupDrag();
+}
+
+function cleanupDrag() {
+  if (!activeDrag) return;
+
+  activeDrag.piece.classList.remove("pressed", "drag-source");
+  try {
+    activeDrag.piece.releasePointerCapture(activeDrag.pointerId);
+  } catch {
+    // Some mobile browsers release capture automatically on pointer cancel.
+  }
+  activeDrag.piece.removeEventListener("pointermove", movePieceDrag);
+  activeDrag.piece.removeEventListener("pointerup", finishPieceDrag);
+  activeDrag.piece.removeEventListener("pointercancel", cancelPieceDrag);
+  activeDrag.ghost?.remove();
+  puzzleBoard.querySelectorAll(".drop-target").forEach((piece) => piece.classList.remove("drop-target"));
+  activeDrag = null;
+}
+
+function updateDropTarget(clientX, clientY) {
+  const targetPiece = getPieceAtPoint(clientX, clientY);
+
+  puzzleBoard.querySelectorAll(".drop-target").forEach((piece) => {
+    piece.classList.toggle("drop-target", piece === targetPiece);
   });
+}
+
+function getPieceAtPoint(clientX, clientY) {
+  const ghost = activeDrag?.ghost;
+  if (ghost) ghost.style.pointerEvents = "none";
+  const element = document.elementFromPoint(clientX, clientY);
+  if (ghost) ghost.style.pointerEvents = "";
+  return element?.closest?.(".puzzle-piece:not(.drag-ghost)");
 }
 
 function selectOrSwap(index) {
@@ -237,6 +315,9 @@ function selectOrSwap(index) {
 }
 
 function swapPieces(firstIndex, secondIndex) {
+  const firstPiece = currentOrder[firstIndex];
+  const secondPiece = currentOrder[secondIndex];
+
   [currentOrder[firstIndex], currentOrder[secondIndex]] = [
     currentOrder[secondIndex],
     currentOrder[firstIndex],
@@ -244,7 +325,10 @@ function swapPieces(firstIndex, secondIndex) {
 
   selectedIndex = null;
   renderPuzzle();
-  playSound("swap");
+  playPlacementSound([
+    pieceDistance(firstPiece, secondIndex),
+    pieceDistance(secondPiece, firstIndex),
+  ]);
   if (isSolved()) {
     playSound("complete");
     setTimeout(startHunt, 420);
@@ -259,6 +343,30 @@ function updateSelectedPiece() {
 
 function isSolved() {
   return currentOrder.every((pieceNumber, index) => pieceNumber === index);
+}
+
+function pieceDistance(pieceNumber, boardIndex) {
+  const correctCol = pieceNumber % cols;
+  const correctRow = Math.floor(pieceNumber / cols);
+  const boardCol = boardIndex % cols;
+  const boardRow = Math.floor(boardIndex / cols);
+  return Math.abs(correctCol - boardCol) + Math.abs(correctRow - boardRow);
+}
+
+function playPlacementSound(distances) {
+  const bestDistance = Math.min(...distances);
+
+  if (bestDistance === 0) {
+    playSound("correct");
+    return;
+  }
+
+  if (bestDistance === 1) {
+    playSound("close");
+    return;
+  }
+
+  playSound(bestDistance <= 3 ? "medium" : "far");
 }
 
 function startHunt() {
@@ -349,8 +457,13 @@ function playSound(type) {
   if (!audioContext) return;
 
   const patterns = {
+    start: [440, 660, 880],
     select: [520],
-    swap: [420, 620],
+    lift: [360],
+    far: [220, 196],
+    medium: [360, 420],
+    close: [620, 760],
+    correct: [784, 988, 1175],
     star: [740, 980, 1240],
     complete: [523, 659, 784],
     win: [659, 784, 988, 1319],
@@ -362,15 +475,15 @@ function playSound(type) {
     const oscillator = audioContext.createOscillator();
     const gain = audioContext.createGain();
 
-    oscillator.type = type === "star" || type === "win" ? "triangle" : "sine";
+    oscillator.type = ["star", "win", "correct", "start"].includes(type) ? "triangle" : "sine";
     oscillator.frequency.setValueAtTime(frequency, start);
     gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.exponentialRampToValueAtTime(type === "win" ? 0.12 : 0.08, start + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.18);
+    gain.gain.exponentialRampToValueAtTime(type === "win" ? 0.12 : 0.075, start + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.2);
 
     oscillator.connect(gain);
     gain.connect(audioContext.destination);
     oscillator.start(start);
-    oscillator.stop(start + 0.2);
+    oscillator.stop(start + 0.22);
   });
 }
